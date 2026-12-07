@@ -64,7 +64,7 @@ table{width:100%;border-collapse:collapse}th{font-size:12px;font-weight:700;colo
 .cal .hd{text-align:center;font-weight:800;font-size:15px;color:#fff;background:var(--sc);border-radius:8px;padding:9px 4px}
 .cl{border:1px solid var(--ln);border-radius:10px;overflow:hidden;background:#fff;min-height:88px;display:flex;flex-direction:column;font-size:11px}.cl.e{background:#f7f9f7}.cl.hoy{outline:2px solid var(--o)}
 .cl .dn{background:#0b3d3a;color:#fff;text-align:center;font-weight:800;padding:3px;font-size:12px}
-.cl[data-cday]:hover{box-shadow:0 0 0 2px var(--g)}
+.cl[data-cday]:hover{box-shadow:0 0 0 2px var(--g)}.cl.over{box-shadow:0 0 0 3px var(--o);background:#fff7ec}.cl .tm[draggable=true]{cursor:grab}.cl .tm.drg{opacity:.4}
 .cl .tm{flex:1;display:flex;align-items:center;justify-content:center;text-align:center;color:#fff;font-weight:800;text-transform:uppercase;padding:6px 4px;line-height:1.2}.cl .tm a{color:#fff;text-decoration:none}
 .ov{position:fixed;inset:0;background:rgba(20,30,25,.5);display:flex;align-items:center;justify-content:center;z-index:30;padding:16px}
 .dlg{background:#fff;border-radius:14px;padding:22px;max-width:440px;width:100%;line-height:1.5;max-height:92vh;overflow:auto}.dlg b{color:var(--gd)}
@@ -446,10 +446,10 @@ cronCal(){
   while((d<=end||d.getDay()!==0)&&k++<400){
     if(d.getDay()!==0){const f=iso(d);
       if(f<ini||f>fin)cells+='<div class="cl e"></div>';
-      else{const l=by[f]||[];cells+=`<div class="cl${f===hoy?' hoy':''}"${!RO()||l.length?` data-cday="${f}" style="cursor:pointer"`:''}><div class="dn">${d.getDate()}/${d.getMonth()+1}</div>${l.length?l.map(t=>{const hh=HT(t,f).join(' · ');return `<div class="tm" style="background:${ck(t)}" title="${esc(t.titulo)}${hh?' · '+hh:''}"><div>${esc(t.titulo)}${hh?`<small style="display:block;font-weight:600;text-transform:none;opacity:.9">${hh}</small>`:''}</div></div>`}).join(''):'<div style="flex:1"></div>'}</div>`}}
+      else{const l=by[f]||[];cells+=`<div class="cl${f===hoy?' hoy':''}"${!RO()||l.length?` data-cday="${f}" style="cursor:pointer"`:''}><div class="dn">${d.getDate()}/${d.getMonth()+1}</div>${l.length?l.map(t=>{const hh=HT(t,f).join(' · ');return `<div class="tm" style="background:${ck(t)}"${RO()?'':` draggable="true" data-dt="${t.id}" data-df="${f}"`} title="${esc(t.titulo)}${hh?' · '+hh:''}"><div>${esc(t.titulo)}${hh?`<small style="display:block;font-weight:600;text-transform:none;opacity:.9">${hh}</small>`:''}</div></div>`}).join(''):'<div style="flex:1"></div>'}</div>`}}
     d.setDate(d.getDate()+1)}
   const sf=TE().filter(t=>!t.fecha);
-  return `<div class="bar"><label class="mu">Inicio <input type="date" id="cini" value="${ini}"></label><label class="mu">Cierre tentativo <input type="date" id="cfin" value="${fin}"></label></div><div class="tw"><div class="cal">${['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'].map(x=>`<div class="hd">${x}</div>`).join('')}${cells}</div></div>`+(sf.length?`<div class="card" style="margin-top:14px"><h3>Temas sin fecha</h3>${sf.map(t=>`<div>${esc(t.titulo)}${bd(t.sede)}</div>`).join('')}</div>`:'');
+  return `<div class="bar"><label class="mu">Inicio <input type="date" id="cini" value="${ini}"></label><label class="mu">Cierre tentativo <input type="date" id="cfin" value="${fin}"></label>${RO()?'':'<span class="mu">↔ Arrastra un tema a otro día para moverlo</span>'}</div><div class="tw"><div class="cal">${['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'].map(x=>`<div class="hd">${x}</div>`).join('')}${cells}</div></div>`+(sf.length?`<div class="card" style="margin-top:14px"><h3>Temas sin fecha</h3>${sf.map(t=>`<div>${esc(t.titulo)}${bd(t.sede)}</div>`).join('')}</div>`:'');
 },
 notas(){return `<div class="bar"><div class="seg"><button class="${S.nv==='tem'?'':'on'}" data-nvw="ex" data-keep="1">Exámenes</button><button class="${S.nv==='tem'?'on':''}" data-nvw="tem" data-keep="1">Notas anteriores por tema</button></div></div>`+(S.nv==='tem'?V.notasTema():V.notasEx())},
 notasEx(){
@@ -831,6 +831,14 @@ const histDlg=(k,i,titulo,sub)=>{
     };
     q('#hxe').onclick=()=>{if(P.hidden){P.hidden=false;pinta();P.querySelector('#ajv').focus()}else P.hidden=true};
   })};
+let CDRG=null;
+document.addEventListener('dragstart',e=>{const t=e.target.closest&&e.target.closest('.tm[data-dt]');if(!t||RO())return;CDRG={t:t.dataset.dt,f:t.dataset.df};e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain',CDRG.t+'|'+CDRG.f)}catch(x){}t.classList.add('drg')});
+document.addEventListener('dragend',e=>{CDRG=null;document.querySelectorAll('.drg,.over').forEach(x=>x.classList.remove('drg','over'))});
+document.addEventListener('dragover',e=>{if(!CDRG)return;const c=e.target.closest&&e.target.closest('.cl[data-cday]');document.querySelectorAll('.cl.over').forEach(x=>{if(x!==c)x.classList.remove('over')});if(c){e.preventDefault();e.dataTransfer.dropEffect='move';c.classList.add('over')}});
+document.addEventListener('drop',e=>{if(!CDRG)return;const c=e.target.closest&&e.target.closest('.cl[data-cday]');if(!c)return;e.preventDefault();const {t:tid,f:f1}=CDRG,f2=c.dataset.cday;CDRG=null;if(f1===f2){R();return}
+  const x=tem(tid);if(!x)return;let n=0;
+  D.grupos.forEach(g=>{if(!inS(g.sede)||!g.te.includes(tid))return;const fs=GF(g,x);if(!fs.includes(f1))return;const hs={...((g.th||{})[tid]||{})},h=hs[f1];delete hs[f1];const nf=fs.filter(z=>z!==f1);if(!nf.includes(f2))nf.push(f2);if(h&&!hs[f2])hs[f2]=h;nf.sort();nf.h=hs;setGF(g,x,nf);n++});
+  if(n){save()}R()});
 document.addEventListener('click',async e=>{const c=e.target.closest&&e.target.closest('[data-cday]');if(!c)return;const f=c.dataset.cday,r=await diaDlg(f);if(!r)return;
 
   if(r.ac==='xed'||r.ac==='xdel'){const x=(D.examenes||[]).find(z=>z.id===r.x);if(!x)return;if(r.ac==='xed'){const n=await examDlg(x);if(!n)return;Object.assign(x,{titulo:n.titulo,f:n.f,h:n.h,g:n.g})}else{if(!await confirmar('<h3 style="font-size:17px">¿Quitar este examen?</h3><p><b>'+esc(x.titulo)+'</b> · '+dsh(x.f)+'</p>'+(exNotas(x)?'<p><b>Tiene '+exNotas(x)+' nota(s) registradas: también se borrarán.</b></p>':'')))return;delete D.notas[x.id];(D.exDel=D.exDel||[]).push(x.id);D.examenes=D.examenes.filter(z=>z.id!==x.id)}save();R();return}
