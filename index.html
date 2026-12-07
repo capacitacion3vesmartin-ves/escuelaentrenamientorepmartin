@@ -524,8 +524,8 @@ datos(){
   return `<div class="card"><p style="margin-bottom:10px">Todo se guarda automáticamente en la hoja de Google y los alumnos ven su información al ingresar. Aquí puedes descargar una copia de respaldo (<b>datos.json</b>) o importar datos.</p><div class="bar"><button class="btn pr" data-exp data-keep="1">Descargar datos.json</button><label class="btn">Importar datos<input type="file" id="imp" accept=".json" hidden></label></div></div>`;
 }};
 const APR=11;
-function gTemas(g,ids){const f0=t=>GF(g,t)[0]||'';return D.temas.filter(t=>t.sede===g.sede&&g.te.includes(t.id)&&(f0(t)?f0(t)<=S.fecha:ids.some(i=>has(nt(t,i))))).sort((a,b)=>(f0(a)||'9').localeCompare(f0(b)||'9')||a.titulo.localeCompare(b.titulo))}
-const exG=(g,ids)=>(D.examenes||[]).filter(x=>x.sede===g.sede&&(!x.g||x.g===g.id)&&x.f<=S.fecha&&ids.some(i=>has(nt(x,i)))).sort((a,b)=>a.f.localeCompare(b.f)||(a.h||'99').localeCompare(b.h||'99')||a.titulo.localeCompare(b.titulo));
+function gTemas(g,ids){const f0=t=>GF(g,t)[0]||'';return D.temas.filter(t=>t.sede===g.sede&&g.te.includes(t.id)&&GF(g,t).some(f=>f.slice(0,7)===S.fecha.slice(0,7)&&f<=S.fecha)).sort((a,b)=>(f0(a)||'9').localeCompare(f0(b)||'9')||a.titulo.localeCompare(b.titulo))}
+const exG=(g,ids)=>(D.examenes||[]).filter(x=>x.sede===g.sede&&(!x.g||x.g===g.id)&&x.f<=S.fecha&&x.f.slice(0,7)===S.fecha.slice(0,7)&&ids.some(i=>has(nt(x,i)))).sort((a,b)=>a.f.localeCompare(b.f)||(a.h||'99').localeCompare(b.h||'99')||a.titulo.localeCompare(b.titulo));
 function notasGrupo(g,ids){
   const T=gTemas(g,ids).filter(t=>ids.some(i=>has(nt(t,i)))),X=exG(g,ids),C=[...T,...X];
   if(!ids.length)return '<p class="mu">No hay alumnos en este grupo.</p>';
