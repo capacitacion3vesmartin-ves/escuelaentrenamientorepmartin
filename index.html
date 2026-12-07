@@ -806,12 +806,29 @@ const histDlg=(k,i,titulo,sub)=>{
   <div id="ajp" hidden></div>
   <div class="hx-t">Historial <span class="hx-c">${at.length}</span></div>
   ${at.length?at.map((r,j)=>`<div class="hx-it"><div><div class="hx-i1">${esc(fechaHora(r.f))}${j===0?'<span class="hx-b">ÚLTIMO EXAMEN</span>':''}</div><div class="hx-i2">${esc(titulo)}</div></div><div class="hx-act">${r.n!==null&&r.n!==undefined?`<span class="hx-n" style="--c:var(${col(+r.n)})">${nTxt(r.n)}</span>`:''}${r.u?`<button class="btn pr" data-ver="${j}" style="flex:none;padding:10px 16px">Ver examen</button>`:'<span class="mu" style="font-size:12px">Sin captura</span>'}</div></div>`).join(''):'<p class="mu">Aún no hay exámenes rendidos en este casillero.</p>'}
-  ${aj.length?`<div class="hx-t">Ajustes de nota <span class="hx-c">${aj.length}</span></div>`+aj.map(x=>`<div class="hx-aj"><b>${esc(fechaHora(x.fe))}</b> · ${esc(ajTxt(x))}: ${x.a===null||x.a===undefined?'—':nTxt(x.a)} → <b>${nTxt(x.n)}</b><div class="mu" style="margin-top:2px">${esc(x.mo)}</div></div>`).join(''):''}`,
+  ${aj.length?`<div class="hx-t">Ajustes de nota <span class="hx-c">${aj.length}</span></div>`+aj.map(x=>`<div class="hx-aj"><b>${esc(fechaHora(x.fe))}</b> · ${esc(ajTxt(x))}: ${x.a===null||x.a===undefined?'—':nTxt(x.a)} → <b>${nTxt(x.n)}</b><div class="mu" style="margin-top:2px">${esc(x.mo)}</div></div>`).join(''):''}
+  ${ed&&(base!==null||at.length||aj.length)?'<div class="bar" style="margin:18px 0 0;justify-content:flex-end"><button type="button" class="btn dg" id="hxdel">Eliminar nota</button></div>':''}`,
   (q,c,o)=>{
     o.querySelector('.dlg').style.maxWidth='560px';
     q('#hxc').onclick=()=>c(null);o.addEventListener('click',e=>{if(e.target===o)c(null)});
     o.querySelectorAll('[data-ver]').forEach(b=>b.onclick=()=>verExamen(at[+b.dataset.ver].u,a.nombre+' · '+titulo));
     if(!ed)return;
+    const bd=q('#hxdel');
+    if(bd)bd.onclick=async()=>{
+      if(!await confirmar('<h3 style="font-size:17px;color:var(--F)">¿Eliminar esta nota?</h3><p style="margin-top:8px"><b>'+esc(a.nombre)+'</b><br><span class="mu">'+esc(titulo)+'</span></p><p style="margin-top:10px">Se borrarán la nota, el historial de exámenes rendidos, las capturas y los ajustes de este casillero. <b>No se puede deshacer.</b></p>'))return;
+      bd.disabled=true;bd.textContent='Eliminando…';
+      try{
+        await hojaFlush();
+        const j=await hojaApi({accion:'borrarNota',sede:AU,clave:CK,tema_id:k,alumno_id:i});
+        if(!j.ok)throw new Error(j.error||'Error');
+        if(D.notas[k]){delete D.notas[k][i];if(!Object.keys(D.notas[k]).length)delete D.notas[k]}
+        if(D.fotos&&D.fotos[k]){delete D.fotos[k][i];if(!Object.keys(D.fotos[k]).length)delete D.fotos[k]}
+        if(D.fexa&&D.fexa[k]){delete D.fexa[k][i];if(!Object.keys(D.fexa[k]).length)delete D.fexa[k]}
+        D.ajustes=(D.ajustes||[]).filter(x=>!(x.k===k&&x.i===i));
+        HOJA.snap=JSON.stringify(D);try{localStorage.setItem(K,JSON.stringify(D))}catch(e){}
+        R();c(null);hojaEstado('Nota eliminada ✓','#15803d');
+      }catch(err){bd.disabled=false;bd.textContent='Eliminar nota';alert('No se pudo eliminar'+(err.message&&err.message!=='Failed to fetch'?': '+err.message:' (sin conexión)'))}
+    };
     const P=q('#ajp'),modos=base===null?[['poner','Poner nota']]:[['sumar','Sumar puntos'],['restar','Restar puntos'],['poner','Poner nota']];
     let mode=modos[0][0];
     const calc=()=>{const e=P.querySelector('#ajv');if(!e)return null;const v=parseFloat(String(e.value).replace(',','.'));if(!isFinite(v))return null;let r;if(mode==='sumar'){if(v<=0)return null;r=Math.min(20,base+v)}else if(mode==='restar'){if(v<=0)return null;r=Math.max(0,base-v)}else{if(v<0||v>20)return null;r=v}return {v:Math.round(v*10)/10,r:Math.round(r*10)/10}};
